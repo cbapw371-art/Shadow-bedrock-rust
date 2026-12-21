@@ -7,7 +7,7 @@ on:
     inputs:
       server:
         description: 'Alamat server Bedrock (host atau host:port)'
-        default: 'play.alwination.id'
+        default: 'alwination.id'
       offline:
         description: 'Server tanpa Xbox (OFFLINE=1)'
         type: boolean
