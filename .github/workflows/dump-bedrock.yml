@@ -1,0 +1,40 @@
+# Taruh sebagai .github/workflows/dump-bedrock.yml. Unggah shadow-bedrock-v2.zip ke root repo.
+# Isi secret repo AZURE_CLIENT_ID (ID aplikasi Azure public client). Lalu Run workflow dan
+# PANTAU LOG: akan tercetak alamat dan KODE; buka alamatnya di HP/PC dan masukkan kodenya (maks 15 menit).
+name: Dump chunk Bedrock
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: 'Alamat server Bedrock (host atau host:port)'
+        default: 'play.alwination.id'
+      offline:
+        description: 'Server tanpa Xbox (OFFLINE=1)'
+        type: boolean
+        default: false
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -oq shadow-bedrock-v2.zip
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Bangun bedrock_dump
+        working-directory: shadow-bedrock-v2
+        run: cargo build --release --bin bedrock_dump
+      - name: Masuk server dan simpan data chunk
+        working-directory: shadow-bedrock-v2
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          OFFLINE: ${{ inputs.offline && '1' || '' }}
+        run: |
+          if [ -z "$OFFLINE" ]; then unset OFFLINE; fi
+          ./target/release/bedrock_dump "${{ inputs.server }}" skin_clientdata.json | tee dump_run.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dump-bedrock
+          path: |
+            shadow-bedrock-v2/dump/
+            shadow-bedrock-v2/dump_run.txt
