@@ -27,9 +27,9 @@ jobs:
         working-directory: shadow-bedrock-v2
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          OFFLINE: ${{ inputs.offline && '1' || '' }}
+          OFFLINE: ${{ inputs.offline && '1' || '0' }}
         run: |
-          if [ -z "$OFFLINE" ]; then unset OFFLINE; fi
+          echo "offline=$OFFLINE, secret AZURE_CLIENT_ID terisi: $([ -n "$AZURE_CLIENT_ID" ] && echo ya || echo TIDAK)"
           ./target/release/bedrock_dump "${{ inputs.server }}" skin_clientdata.json | tee dump_run.txt
       - uses: actions/upload-artifact@v4
         if: always()

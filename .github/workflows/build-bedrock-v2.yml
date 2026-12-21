@@ -1,0 +1,36 @@
+# Taruh sebagai .github/workflows/build-bedrock-v2.yml; unggah shadow-bedrock-v2.zip ke root repo.
+# Zip diekstrak otomatis oleh workflow. Hasil: biner klien Bedrock untuk Android arm64.
+name: Build shadow-bedrock-v2
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -oq shadow-bedrock-v2.zip
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Build + uji lokal (server uji + skin)
+        working-directory: shadow-bedrock-v2
+        run: |
+          cargo build --release --bins
+          (./target/release/skin_server & echo $! > srv.pid); sleep 3
+          ./target/release/skin_client 127.0.0.1:19132 skin_clientdata.json | head -3
+          kill $(cat srv.pid) || true
+      - run: cargo install cargo-ndk --locked
+      - name: Build Android arm64
+        working-directory: shadow-bedrock-v2
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: cargo ndk -t arm64-v8a build --release --bins
+      - run: |
+          mkdir -p out
+          cp shadow-bedrock-v2/target/aarch64-linux-android/release/{xbox_client,skin_client,bedrock_dump} out/
+          cp shadow-bedrock-v2/skin_clientdata.json out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadow-bedrock-android-arm64
+          path: out/
